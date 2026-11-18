@@ -20,10 +20,12 @@ import javax.inject.Inject
 
 data class ReplenishmentUiState(
     val isLoading: Boolean = true,
+    val isSyncing: Boolean = false,
     val reports: List<ReplenishmentReport> = emptyList(),
     val totalCriticalProducts: Int = 0,
     val grandTotalEstimatedCost: Double = 0.0,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val syncMessage: String? = null
 )
 
 @HiltViewModel
@@ -37,7 +39,30 @@ class ReplenishmentViewModel @Inject constructor(
     val uiState: StateFlow<ReplenishmentUiState> = _uiState.asStateFlow()
 
     init {
-        loadReplenishmentReports()
+        // Al iniciar, sincronizar proveedores desde la API y luego cargar reportes
+        syncAndLoadReports()
+    }
+
+    /**
+     * Sincroniza proveedores desde proveedores-service y luego carga los reportes.
+     * Si la sincronización falla (ej. sin red), sigue con los datos locales.
+     */
+    private fun syncAndLoadReports() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, isSyncing = true, errorMessage = null, syncMessage = null) }
+
+            val syncResult = supplierRepository.syncFromRemote()
+            syncResult.fold(
+                onSuccess = { count ->
+                    _uiState.update { it.copy(isSyncing = false, syncMessage = "Proveedores sincronizados: $count") }
+                },
+                onFailure = { error ->
+                    _uiState.update { it.copy(isSyncing = false, syncMessage = "Sin conexión al servidor. Usando datos locales.") }
+                }
+            )
+
+            loadReplenishmentReports()
+        }
     }
 
     fun loadReplenishmentReports() {
@@ -95,7 +120,8 @@ class ReplenishmentViewModel @Inject constructor(
                         isLoading = false,
                         reports = reportsList,
                         totalCriticalProducts = totalProds,
-                        grandTotalEstimatedCost = grandCost
+                        grandTotalEstimatedCost = grandCost,
+                        syncMessage = _uiState.value.syncMessage
                     )
                 }.collect { newState ->
                     _uiState.value = newState
@@ -109,6 +135,13 @@ class ReplenishmentViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Fuerza re-sincronización manual desde la API.
+     */
+    fun refreshFromApi() {
+        syncAndLoadReports()
     }
 
     fun createEmailIntent(report: ReplenishmentReport): Intent {

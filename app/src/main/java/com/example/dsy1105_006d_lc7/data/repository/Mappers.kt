@@ -1,6 +1,7 @@
 package com.example.dsy1105_006d_lc7.data.repository
 
 import com.example.dsy1105_006d_lc7.data.local.entities.*
+import com.example.dsy1105_006d_lc7.data.remote.dto.SupplierDto
 import com.example.dsy1105_006d_lc7.domain.model.*
 
 /**
@@ -163,6 +164,30 @@ fun SupplierEntity.toDomain(): Supplier = Supplier(
 )
 
 fun Supplier.toEntity(): SupplierEntity = SupplierEntity(
+    id = id,
+    code = code,
+    companyName = companyName,
+    contactName = contactName,
+    email = email,
+    phone = phone,
+    suppliedCategories = suppliedCategories,
+    isActive = isActive
+)
+
+// ── Supplier API DTO Mappers ──
+
+fun SupplierDto.toDomain(): Supplier = Supplier(
+    id = id,
+    code = code,
+    companyName = companyName,
+    contactName = contactName,
+    email = email,
+    phone = phone,
+    suppliedCategories = suppliedCategories,
+    isActive = isActive
+)
+
+fun SupplierDto.toEntity(): SupplierEntity = SupplierEntity(
     id = id,
     code = code,
     companyName = companyName,

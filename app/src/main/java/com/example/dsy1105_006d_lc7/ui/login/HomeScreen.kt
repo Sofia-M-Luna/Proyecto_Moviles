@@ -340,7 +340,7 @@ if(state.error!=null){
 
                 {// aplicacion de propiedad
                     //Text("Presioname")
-Text(if(state.isLoading) "Validando" else "Inicio sesision"
+Text(if(state.isLoading) "Validando" else "Inicio sesion"
 
 )
 
