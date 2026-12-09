@@ -13,4 +13,6 @@ interface RepositorioMovimientos {
     fun getMovementCount(): Flow<Int>
     suspend fun getMovementById(movementId: Long): ModeloMovimientoInventario?
     suspend fun insertMovement(movement: ModeloMovimientoInventario): Long
+    suspend fun updateMovement(movement: ModeloMovimientoInventario)
+    suspend fun deleteMovement(movement: ModeloMovimientoInventario)
 }

@@ -32,6 +32,12 @@ interface DaoMovimiento {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMovement(movement: EntidadMovimientoInventario): Long
 
+    @Update
+    suspend fun updateMovement(movement: EntidadMovimientoInventario)
+
+    @Delete
+    suspend fun deleteMovement(movement: EntidadMovimientoInventario)
+
     @Query("SELECT COUNT(*) FROM inventory_movements")
     fun getMovementCount(): Flow<Int>
 

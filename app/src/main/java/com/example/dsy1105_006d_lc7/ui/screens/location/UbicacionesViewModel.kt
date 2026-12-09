@@ -2,6 +2,7 @@ package com.example.dsy1105_006d_lc7.ui.screens.location
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.dsy1105_006d_lc7.domain.model.EstadoUbicacionDominio
 import com.example.dsy1105_006d_lc7.domain.model.ModeloUbicacion
 import com.example.dsy1105_006d_lc7.domain.model.ModeloProducto
 import com.example.dsy1105_006d_lc7.domain.repository.RepositorioUbicaciones
@@ -25,7 +26,8 @@ data class UbicacionesUiState(
     val locations: List<UbicacionConProductos> = emptyList(),
     val zones: List<String> = emptyList(),
     val selectedZone: String = "Todas",
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val successMessage: String? = null
 )
 
 @HiltViewModel
@@ -55,19 +57,135 @@ class UbicacionesViewModel @Inject constructor(
 
                 val allZones = listOf("Todas") + locs.map { it.zone }.distinct().sorted()
 
-                UbicacionesUiState(
-                    isLoading = false,
-                    locations = grouped,
-                    zones = allZones,
-                    selectedZone = _uiState.value.selectedZone
-                )
-            }.collect { state ->
-                _uiState.value = state
-            }
+                _uiState.update { current ->
+                    val validSelectedZone = if (current.selectedZone in allZones) current.selectedZone else "Todas"
+                    current.copy(
+                        isLoading = false,
+                        locations = grouped,
+                        zones = allZones,
+                        selectedZone = validSelectedZone
+                    )
+                }
+            }.collect { }
         }
     }
 
     fun onZoneSelected(zone: String) {
         _uiState.update { it.copy(selectedZone = zone) }
+    }
+
+    fun addLocation(
+        code: String,
+        zone: String,
+        shelf: String,
+        rack: String,
+        position: String,
+        status: EstadoUbicacionDominio,
+        onSuccess: () -> Unit
+    ) {
+        val cleanCode = code.trim()
+        val duplicate = _uiState.value.locations.any {
+            it.location.code.equals(cleanCode, ignoreCase = true)
+        }
+        if (duplicate) {
+            _uiState.update { it.copy(errorMessage = "Ya existe una ubicación con el código '$cleanCode'") }
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                locationRepository.insertLocation(
+                    ModeloUbicacion(
+                        code = cleanCode,
+                        zone = zone.trim(),
+                        shelf = shelf.trim(),
+                        rack = rack.trim(),
+                        position = position.trim(),
+                        status = status,
+                        lastUpdated = System.currentTimeMillis()
+                    )
+                )
+                _uiState.update {
+                    it.copy(
+                        errorMessage = null,
+                        successMessage = "Ubicación '$cleanCode' agregada"
+                    )
+                }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(errorMessage = e.localizedMessage ?: "Error al agregar ubicación")
+                }
+            }
+        }
+    }
+
+    fun updateLocation(
+        location: ModeloUbicacion,
+        code: String,
+        zone: String,
+        shelf: String,
+        rack: String,
+        position: String,
+        status: EstadoUbicacionDominio,
+        onSuccess: () -> Unit
+    ) {
+        val cleanCode = code.trim()
+        val duplicate = _uiState.value.locations.any {
+            it.location.id != location.id && it.location.code.equals(cleanCode, ignoreCase = true)
+        }
+        if (duplicate) {
+            _uiState.update { it.copy(errorMessage = "Ya existe otra ubicación con el código '$cleanCode'") }
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                locationRepository.updateLocation(
+                    location.copy(
+                        code = cleanCode,
+                        zone = zone.trim(),
+                        shelf = shelf.trim(),
+                        rack = rack.trim(),
+                        position = position.trim(),
+                        status = status,
+                        lastUpdated = System.currentTimeMillis()
+                    )
+                )
+                _uiState.update {
+                    it.copy(
+                        errorMessage = null,
+                        successMessage = "Ubicación '$cleanCode' actualizada"
+                    )
+                }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(errorMessage = e.localizedMessage ?: "Error al actualizar ubicación")
+                }
+            }
+        }
+    }
+
+    fun deleteLocation(location: ModeloUbicacion) {
+        viewModelScope.launch {
+            try {
+                locationRepository.deleteLocation(location)
+                _uiState.update {
+                    it.copy(
+                        errorMessage = null,
+                        successMessage = "Ubicación '${location.code}' eliminada"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(errorMessage = e.localizedMessage ?: "Error al eliminar ubicación")
+                }
+            }
+        }
+    }
+
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
     }
 }

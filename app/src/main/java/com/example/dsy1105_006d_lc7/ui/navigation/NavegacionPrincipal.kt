@@ -17,6 +17,7 @@ import com.example.dsy1105_006d_lc7.domain.model.RolUsuario
 import com.example.dsy1105_006d_lc7.domain.model.ModeloSesionUsuario
 import com.example.dsy1105_006d_lc7.ui.screens.auth.PantallaInicioSesion
 import com.example.dsy1105_006d_lc7.ui.screens.location.PantallaUbicaciones
+import com.example.dsy1105_006d_lc7.ui.screens.movement.PantallaHistorialMovimientos
 import com.example.dsy1105_006d_lc7.ui.screens.movement.PantallaRegistrarMovimiento
 import com.example.dsy1105_006d_lc7.ui.screens.product_detail.PantallaDetalleProducto
 import com.example.dsy1105_006d_lc7.ui.screens.product_entry.PantallaFormularioProducto
@@ -36,6 +37,7 @@ fun NavegacionPrincipal() {
 
     val isTopLevelDestination = currentRoute in listOf(
         RutaPantalla.ProductList.route,
+        RutaPantalla.MovementHistory.route,
         RutaPantalla.Replenishment.route,
         RutaPantalla.ModeloUbicacion.route
     )
@@ -96,8 +98,23 @@ fun NavegacionPrincipal() {
                         onClick = {
                             navController.navigate(RutaPantalla.RegisterMovement.createRoute())
                         },
-                        icon = { Icon(Icons.Default.SwapHoriz, contentDescription = "Movimiento") },
-                        label = { Text("Movimiento") }
+                        icon = { Icon(Icons.Default.SwapHoriz, contentDescription = "Registrar") },
+                        label = { Text("Registrar") }
+                    )
+
+                    NavigationBarItem(
+                        selected = currentRoute == RutaPantalla.MovementHistory.route,
+                        onClick = {
+                            navController.navigate(RutaPantalla.MovementHistory.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(Icons.Default.History, contentDescription = "Historial") },
+                        label = { Text("Historial") }
                     )
 
                     NavigationBarItem(
@@ -217,6 +234,18 @@ fun NavegacionPrincipal() {
                     currentUsername = username,
                     userRole = role,
                     onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            // ── HISTORIAL MOVIMIENTOS ──
+            composable(RutaPantalla.MovementHistory.route) {
+                PantallaHistorialMovimientos(
+                    onRegisterMovement = {
+                        navController.navigate(RutaPantalla.RegisterMovement.createRoute())
+                    },
+                    onProductClick = { productId ->
+                        navController.navigate(RutaPantalla.ProductDetail.createRoute(productId))
+                    }
                 )
             }
 

@@ -33,4 +33,10 @@ class RepositorioMovimientosImpl @Inject constructor(
 
     override suspend fun insertMovement(movement: ModeloMovimientoInventario): Long =
         movementDao.insertMovement(movement.toEntity())
+
+    override suspend fun updateMovement(movement: ModeloMovimientoInventario) =
+        movementDao.updateMovement(movement.toEntity())
+
+    override suspend fun deleteMovement(movement: ModeloMovimientoInventario) =
+        movementDao.deleteMovement(movement.toEntity())
 }

@@ -3,6 +3,7 @@ package com.example.dsy1105_006d_lc7.ui.navigation
 sealed class RutaPantalla(val route: String) {
     data object Login : RutaPantalla("login")
     data object ProductList : RutaPantalla("product_list")
+    data object MovementHistory : RutaPantalla("movement_history")
     data object Replenishment : RutaPantalla("replenishment")
     data object ModeloUbicacion : RutaPantalla("location")
 
